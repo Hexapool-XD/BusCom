@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RMG Industry Bangladesh — Interactive Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green: #006A4E;
+    --green-light: #1a8f6e;
+    --green-pale: #e8f5f0;
+    --green-mid: #c2e8da;
+    --red: #F42A41;
+    --red-pale: #fff0f2;
+    --gold: #c9961a;
+    --gold-pale: #fff8e1;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1a1f2e;
+    --text-secondary: #5a6478;
+    --text-muted: #9aa3b5;
+    --border: #e4e8ef;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --shadow-md: 0 4px 24px rgba(0,0,0,0.10);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #004a37 0%, #006A4E 40%, #008060 100%);
+    color: white;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -80px;
+    width: 360px; height: 360px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 200px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: rgba(244,42,65,0.12);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 32px 28px;
+    position: relative; z-index: 1;
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .header-badge span.dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #f42a41;
+    display: inline-block;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .header-sub {
+    font-size: 15px;
+    opacity: 0.75;
+    font-weight: 300;
+    margin-bottom: 28px;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+  .kpi-card {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    transition: background 0.2s;
+  }
+  .kpi-card:hover { background: rgba(255,255,255,0.17); }
+  .kpi-card .kpi-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .kpi-card .kpi-val span { font-size: 14px; font-weight: 400; opacity: 0.7; vertical-align: middle; margin-left: 2px; }
+  .kpi-card .kpi-label {
+    font-size: 11px;
+    opacity: 0.65;
+    font-weight: 400;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .kpi-card .kpi-accent { color: #ffd166; font-size: 11px; margin-top: 3px; font-weight: 500; }
+
+  /* NAV */
+  .nav-bar {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 0 var(--border);
+  }
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px;
+    display: flex;
+    gap: 0;
+  }
+  .nav-btn {
+    padding: 14px 20px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+  .nav-btn:hover { color: var(--green); }
+  .nav-btn.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* CONTENT */
+  .content { max-width: 1200px; margin: 0 auto; padding: 28px 32px 60px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .card-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .gap-section { margin-bottom: 24px; }
+
+  /* CHART */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .section-desc {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    max-width: 520px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .tag-green { background: var(--green-pale); color: var(--green); }
+  .tag-red { background: var(--red-pale); color: var(--red); }
+  .tag-gold { background: var(--gold-pale); color: var(--gold); }
+
+  /* PROBLEM CARDS */
+  .problem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .problem-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    border-left: 4px solid var(--red);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .problem-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .problem-card.medium { border-left-color: var(--gold); }
+  .problem-card .p-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .problem-card h3 { font-size: 14.5px; font-weight: 600; color: var(--text); }
+  .severity-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+  .sev-high { background: #ffeaec; color: var(--red); }
+  .sev-med { background: var(--gold-pale); color: var(--gold); }
+  .problem-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.65; }
+  .metric-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .metric-pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .metric-pill strong { color: var(--text); font-weight: 600; }
+
+  /* PROSPECTS */
+  .prospect-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    border-left: 4px solid var(--green);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .prospect-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .prospect-card h3 { font-size: 14.5px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .prospect-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.65; }
+  .prospect-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--green-pale);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    margin-bottom: 12px;
+  }
+
+  /* FORCES */
+  .forces-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 24px; }
+  .force-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+  .force-icon { font-size: 24px; margin-bottom: 8px; }
+  .force-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .force-rating { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .force-rating.high { color: var(--red); }
+  .force-rating.med { color: var(--gold); }
+  .force-rating.low { color: var(--green); }
+  .force-bar-wrap { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .force-bar { height: 100%; border-radius: 3px; transition: width 1s; }
+  .force-bar.high { background: var(--red); }
+  .force-bar.med { background: var(--gold); }
+  .force-bar.low { background: var(--green); }
+
+  /* RECO */
+  .reco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .reco-section h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--green);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .reco-item {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 14px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .reco-item:hover { background: var(--green-pale); border-color: var(--green-mid); }
+  .reco-num {
+    width: 24px; height: 24px; min-width: 24px;
+    background: var(--green);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .reco-item h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+  .reco-item p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; }
+
+  /* LEGEND */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 28px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 9px; top: 6px; bottom: 6px;
+    width: 2px;
+    background: var(--green-mid);
+  }
+  .timeline-item { position: relative; margin-bottom: 18px; }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -23px; top: 5px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid white;
+    box-shadow: 0 0 0 2px var(--green-mid);
+  }
+  .timeline-item .t-year { font-size: 11px; font-weight: 700; color: var(--green); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .timeline-item .t-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* SCROLL BARS */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .problem-grid, .reco-grid { grid-template-columns: 1fr; }
+    .forces-grid { grid-template-columns: repeat(3,1fr); }
+  }
+  @media (max-width: 620px) {
+    .header h1 { font-size: 22px; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .forces-grid { grid-template-columns: 1fr 1fr; }
+    .content { padding: 20px 16px 40px; }
+    .nav-inner { padding: 0 8px; }
+    .nav-btn { padding: 14px 12px; font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-badge">
+      <span class="dot"></span>
+      Bangladesh RMG Industry · Spring 2026 Report
+    </div>
+    <h1>Problems & Prospects of the<br>Ready-Made Garment Industry</h1>
+    <p class="header-sub">A comprehensive analysis of Bangladesh's largest export sector — challenges, opportunities & strategic outlook</p>
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-val">$45B<span>+</span></div>
+        <div class="kpi-label">Annual Export Earnings</div>
+        <div class="kpi-accent">↑ 8–12% annually</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">4.5M</div>
+        <div class="kpi-label">Workers Employed</div>
+        <div class="kpi-accent">&gt;50% women</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">80%<span>+</span></div>
+        <div class="kpi-label">Share of Total Exports</div>
+        <div class="kpi-accent">Primary FX earner</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">#2</div>
+        <div class="kpi-label">Global Apparel Exporter</div>
+        <div class="kpi-accent">After China</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">4,500<span>+</span></div>
+        <div class="kpi-label">Active Factories</div>
+        <div class="kpi-accent">Dhaka, Gazipur, CTG</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">12%<span>+</span></div>
+        <div class="kpi-label">Contribution to GDP</div>
+        <div class="kpi-accent">Most LEED factories</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav-bar">
+  <div class="nav-inner">
+    <button class="nav-btn active" onclick="switchTab('overview', this)">📊 Overview</button>
+    <button class="nav-btn" onclick="switchTab('industry', this)">🏭 Industry Analysis</button>
+    <button class="nav-btn" onclick="switchTab('problems', this)">⚠️ Problems</button>
+    <button class="nav-btn" onclick="switchTab('prospects', this)">🚀 Prospects</button>
+    <button class="nav-btn" onclick="switchTab('recommendations', this)">📋 Recommendations</button>
+    <button class="nav-btn" onclick="switchTab('conclusion', this)">✅ Conclusion</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="section active">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Industry Overview</div>
+        <p class="section-desc">Bangladesh's RMG sector is the engine of its economy — a $45B+ industry powering exports, employment, and development.</p>
+      </div>
+      <span class="tag tag-green">Late-Growth / Early-Maturity Phase</span>
+    </div>
+
+    <div class="grid-2 gap-section">
+      <!-- Export Market Distribution -->
+      <div class="card">
+        <div class="card-title">Export Market Distribution</div>
+        <div class="card-sub">Share of RMG export destinations by region</div>
+        <div class="legend">
+          <span><span class="legend-dot" style="background:#006A4E"></span>EU (50%+)</span>
+          <span><span class="legend-dot" style="background:#1a8f6e"></span>USA (18%)</span>
+          <span><span class="legend-dot" style="background:#c2e8da"></span>UK (9%)</span>
+          <span><span class="legend-dot" style="background:#ffd166"></span>Canada (5%)</span>
+          <span><span class="legend-dot" style="background:#f42a41"></span>Others (18%)</span>
+        </div>
+        <div class="chart-wrap" style="height:240px">
+          <canvas id="marketPie" role="img" aria-label="Pie chart showing export market distribution: EU 50%, USA 18%, UK 9%, Canada 5%, Others 18%">EU 50%, USA 18%, UK 9%, Canada 5%, Others 18%.</canvas>
+        </div>
+      </div>
+
+      <!-- Sub-Sector Split -->
+      <div class="card">
+        <div class="card-title">Sub-Sector & Worker Demographics</div>
+        <div class="card-sub">Industry composition by product type and gender workforce</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div>
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;">Sub-Sector Split</div>
+            <div class="legend" style="margin-bottom:8px;">
+              <span><span class="legend-dot" style="background:#006A4E"></span>Woven (55%)</span>
+              <span><span class="legend-dot" style="background:#c2e8da"></span>Knitwear (45%)</span>
+            </div>
+            <div class="chart-wrap" style="height:160px">
+              <canvas id="subSectorDonut" role="img" aria-label="Donut chart: Woven 55%, Knitwear 45%">Woven 55%, Knitwear 45%.</canvas>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;">Workforce Gender</div>
+            <div class="legend" style="margin-bottom:8px;">
+              <span><span class="legend-dot" style="background:#f42a41"></span>Women (52%)</span>
+              <span><span class="legend-dot" style="background:#5a6478"></span>Men (48%)</span>
+            </div>
+            <div class="chart-wrap" style="height:160px">
+              <canvas id="genderDonut" role="img" aria-label="Donut chart: Women 52%, Men 48%">Women 52%, Men 48%.</canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2 gap-section">
+      <!-- Export Growth Trend -->
+      <div class="card">
+        <div class="card-title">RMG Export Earnings Trend (USD Billion)</div>
+        <div class="card-sub">Historical trajectory from 2010 through current and projected</div>
+        <div class="chart-wrap" style="height:260px">
+          <canvas id="exportTrend" role="img" aria-label="Bar chart of RMG export earnings from 2010 to 2025">Export earnings grew from ~$12.5B in 2010 to over $45B in 2024.</canvas>
+        </div>
+      </div>
+
+      <!-- Industry Timeline -->
+      <div class="card">
+        <div class="card-title">Industry Milestones</div>
+        <div class="card-sub">Key events shaping Bangladesh's RMG trajectory</div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="t-year">1980s</div>
+            <div class="t-text">RMG sector established; MFA quota advantage spurs rapid factory growth and export orientation.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-year">2005</div>
+            <div class="t-text">Multi-Fibre Arrangement (MFA) phased out; Bangladesh defies predictions and accelerates market share.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-year">2013</div>
+            <div class="t-text"><strong>Rana Plaza collapse</strong> kills 1,100+ workers. Accord & Alliance programs launched; compliance costs surge.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-year">2019</div>
+            <div class="t-text">Bangladesh becomes world's largest holder of LEED-certified green garment factories.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-year">2022–24</div>
+            <div class="t-text">Post-pandemic recovery. Exports cross $45B. Wage protests; minimum wage raised to BDT 12,500.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-year">2026–29</div>
+            <div class="t-text"><strong>LDC graduation transition</strong> period. EU duty-free GSP access at risk post-2029. FTA negotiations critical.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Competitor Comparison -->
+    <div class="card gap-section">
+      <div class="card-title">Bangladesh vs. Key Competitors</div>
+      <div class="card-sub">Comparative performance on major industry dimensions (score out of 10)</div>
+      <div class="legend" style="margin-bottom:14px;">
+        <span><span class="legend-dot" style="background:#006A4E"></span>Bangladesh</span>
+        <span><span class="legend-dot" style="background:#f42a41; border:1px solid #ddd"></span>Vietnam</span>
+        <span><span class="legend-dot" style="background:#ffd166"></span>Cambodia</span>
+      </div>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="competitorBar" role="img" aria-label="Grouped bar chart comparing Bangladesh, Vietnam, and Cambodia on labor cost, compliance, lead time, green factories, market access, and growth">Comparison across 6 dimensions for Bangladesh, Vietnam, Cambodia.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDUSTRY ANALYSIS TAB -->
+  <div id="tab-industry" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Industry Analysis</div>
+        <p class="section-desc">Porter's Five Forces framework applied to Bangladesh's RMG sector, revealing competitive dynamics.</p>
+      </div>
+      <span class="tag tag-red">Highly Competitive</span>
+    </div>
+
+    <!-- Five Forces Cards -->
+    <div class="forces-grid gap-section">
+      <div class="force-card">
+        <div class="force-icon">⚔️</div>
+        <div class="force-label">Industry Rivalry</div>
+        <div class="force-rating high">Extremely High</div>
+        <div class="force-bar-wrap"><div class="force-bar high" style="width:96%"></div></div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.4;">~4,500 factories compete on price, quality & lead time. Low differentiation, high exit barriers.</p>
+      </div>
+      <div class="force-card">
+        <div class="force-icon">🚪</div>
+        <div class="force-label">Barriers to Entry</div>
+        <div class="force-rating med">Moderate – High</div>
+        <div class="force-bar-wrap"><div class="force-bar med" style="width:70%"></div></div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.4;">High capex, compliance certifications, buyer relationships & economies of scale deter new entrants.</p>
+      </div>
+      <div class="force-card">
+        <div class="force-icon">💼</div>
+        <div class="force-label">Buyer Power</div>
+        <div class="force-rating high">Very High</div>
+        <div class="force-bar-wrap"><div class="force-bar high" style="width:88%"></div></div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.4;">Major global brands play suppliers against each other. Price pressure is relentless and continuous.</p>
+      </div>
+      <div class="force-card">
+        <div class="force-icon">🔄</div>
+        <div class="force-label">Threat of Substitutes</div>
+        <div class="force-rating low">Low – Moderate</div>
+        <div class="force-bar-wrap"><div class="force-bar low" style="width:35%"></div></div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.4;">Near-shoring (Turkey, Mexico), second-hand clothing & synthetic materials pose emerging threats.</p>
+      </div>
+      <div class="force-card">
+        <div class="force-icon">🏗️</div>
+        <div class="force-label">Supplier Power</div>
+        <div class="force-rating med">Moderate</div>
+        <div class="force-bar-wrap"><div class="force-bar med" style="width:50%"></div></div>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;line-height:1.4;">Heavy reliance on imported cotton & fabric. ~60%+ raw materials sourced abroad, limiting margin control.</p>
+      </div>
+    </div>
+
+    <!-- Radar Chart -->
+    <div class="grid-2 gap-section">
+      <div class="card">
+        <div class="card-title">Porter's Five Forces — Radar</div>
+        <div class="card-sub">Intensity of each competitive force (higher = more intense)</div>
+        <div class="chart-wrap" style="height:320px">
+          <canvas id="forceRadar" role="img" aria-label="Radar chart of Porter's Five Forces for Bangladesh RMG: Industry Rivalry 9.5, Buyer Power 8.8, Barriers to Entry 7, Supplier Power 5, Threat of Substitutes 3.5">Five Forces radar visualization.</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Industry Structure — Key Facts</div>
+        <div class="card-sub">Specification and characteristics of the sector</div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px;">
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--green);margin-bottom:4px;">Sub-Sectors</div>
+            <div style="font-size:13.5px;color:var(--text);">Woven (shirts, trousers) & Knitwear (T-shirts, sweaters). Bangladesh is #1 globally in knitwear exports.</div>
+          </div>
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--green);margin-bottom:4px;">Geographic Concentration</div>
+            <div style="font-size:13.5px;color:var(--text);">Factories concentrated in Dhaka, Gazipur, Narayanganj, and Chattogram (Chittagong) industrial corridors.</div>
+          </div>
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--green);margin-bottom:4px;">Maturity Stage</div>
+            <div style="font-size:13.5px;color:var(--text);">Late-growth / early-maturity. Annual growth 8–12% (pre/post-pandemic). Consolidation toward large, compliant players.</div>
+          </div>
+          <div style="padding:14px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--gold);margin-bottom:4px;">Key Trends</div>
+            <div style="font-size:13.5px;color:var(--text);">Industry consolidation, green manufacturing shift, and slow but increasing factory automation (cutting, sewing, finishing).</div>
+          </div>
+          <div style="padding:14px;background:var(--red-pale);border-radius:var(--radius-sm);border:1px solid #f5c6cb;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--red);margin-bottom:4px;">Critical Risk</div>
+            <div style="font-size:13.5px;color:var(--text);">LDC graduation by 2026 with transition ending ~2029. EU GSP duty-free access — covering 50%+ of exports — at stake.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROBLEMS TAB -->
+  <div id="tab-problems" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Key Problems & Challenges</div>
+        <p class="section-desc">Six critical bottlenecks threatening the competitiveness and sustainability of Bangladesh's RMG industry.</p>
+      </div>
+      <span class="tag tag-red">6 Critical Issues Identified</span>
+    </div>
+
+    <!-- Problem Severity Chart -->
+    <div class="card gap-section">
+      <div class="card-title">Problem Severity Matrix</div>
+      <div class="card-sub">Impact score vs urgency for each identified challenge (analyst assessment)</div>
+      <div class="legend" style="margin-bottom:10px;">
+        <span><span class="legend-dot" style="background:#f42a41"></span>High severity</span>
+        <span><span class="legend-dot" style="background:#c9961a"></span>Medium severity</span>
+      </div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="problemBar" role="img" aria-label="Horizontal bar chart showing severity scores for 6 key problems in Bangladesh's RMG industry">Problem severity visualization.</canvas>
+      </div>
+    </div>
+
+    <!-- Problem Cards -->
+    <div class="problem-grid gap-section">
+      <div class="problem-card">
+        <div class="p-head">
+          <h3>⚖️ Cost–Compliance Tension</h3>
+          <span class="severity-badge sev-high">High</span>
+        </div>
+        <p>International buyers relentlessly demand lower prices while safety and environmental compliance costs continue to rise post-Rana Plaza (2013). This creates a dangerous squeeze on factory margins, leading to industry bifurcation: large compliant factories gain premium contracts; small factories operate on razor-thin margins.</p>
+        <div class="metric-row">
+          <div class="metric-pill"><strong>2013</strong> Rana Plaza</div>
+          <div class="metric-pill">Acc. + Alliance reforms</div>
+          <div class="metric-pill">Margin compression</div>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="p-head">
+          <h3>🚢 Infrastructure-Induced Delays</h3>
+          <span class="severity-badge sev-high">High</span>
+        </div>
+        <p>Port congestion at Chattogram (Chittagong) and inadequate inland logistics infrastructure add an estimated 3–5 extra days to lead times compared to competitors like Vietnam. This directly undermines Bangladesh's ability to capture fast-fashion and time-sensitive orders — a growing share of the global apparel market.</p>
+        <div class="metric-row">
+          <div class="metric-pill"><strong>+3–5 days</strong> vs Vietnam</div>
+          <div class="metric-pill">Padma Bridge ↑</div>
+          <div class="metric-pill">30% reduction potential</div>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="p-head">
+          <h3>🌍 LDC Graduation Threat</h3>
+          <span class="severity-badge sev-high">High</span>
+        </div>
+        <p>Bangladesh's transition out of Least Developed Country (LDC) status means the loss of EU duty-free GSP access after the post-2029 transition period. As the EU accounts for over 50% of RMG exports, the imposition of standard tariffs could make Bangladeshi garments significantly less price-competitive against rival suppliers still holding LDC status.</p>
+        <div class="metric-row">
+          <div class="metric-pill"><strong>50%+</strong> EU dependency</div>
+          <div class="metric-pill">Post-2029 risk</div>
+          <div class="metric-pill">FTA urgency</div>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div class="p-head">
+          <h3>🧵 Raw Material Import Dependency</h3>
+          <span class="severity-badge sev-high">High</span>
+        </div>
+        <p>Bangladesh imports the majority of its cotton and fabric inputs, exposing the industry to foreign currency volatility, supply chain disruptions, and additional lead time. The backward linkage gap — particularly in woven fabric — means value addition is constrained and profitability remains vulnerable to global commodity price swings.</p>
+        <div class="metric-row">
+          <div class="metric-pill">Cotton imports</div>
+          <div class="metric-pill">FX volatility</div>
+          <div class="metric-pill">Backward linkage gap</div>
+        </div>
+      </div>
+
+      <div class="problem-card medium">
+        <div class="p-head">
+          <h3>💰 Wage Pressure vs. Price Competition</h3>
+          <span class="severity-badge sev-med">Medium</span>
+        </div>
+        <p>Rising minimum wages (now BDT 12,500/month) amid intense buyer price pressure creates a profitability paradox. Workers demand fair wages while global brands resist price increases. This tension has triggered labor unrest and factory shutdowns, disrupting supply chains and damaging Bangladesh's reliability reputation.</p>
+        <div class="metric-row">
+          <div class="metric-pill"><strong>BDT 12,500</strong> min wage</div>
+          <div class="metric-pill">Labor unrest risk</div>
+        </div>
+      </div>
+
+      <div class="problem-card medium">
+        <div class="p-head">
+          <h3>🏦 Finance & Political Instability</h3>
+          <span class="severity-badge sev-med">Medium</span>
+        </div>
+        <p>Rising interest rates and limited access to affordable financing restrict factory modernization and automation investment. Political instability and periodic labor disruptions create supply chain uncertainty, deterring long-term buyer commitments and potentially accelerating sourcing diversification away from Bangladesh.</p>
+        <div class="metric-row">
+          <div class="metric-pill">High interest rates</div>
+          <div class="metric-pill">Political risk</div>
+          <div class="metric-pill">Supply chain disruption</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROSPECTS TAB -->
+  <div id="tab-prospects" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Prospects & Opportunities</div>
+        <p class="section-desc">Despite the challenges, Bangladesh's RMG sector has transformative growth opportunities — if acted upon strategically.</p>
+      </div>
+      <span class="tag tag-green">4 High-Impact Opportunities</span>
+    </div>
+
+    <!-- Prospects Chart -->
+    <div class="card gap-section">
+      <div class="card-title">Opportunity Impact vs. Feasibility</div>
+      <div class="card-sub">Strategic assessment of each growth opportunity on two dimensions (0–10 score)</div>
+      <div class="legend" style="margin-bottom:10px;">
+        <span><span class="legend-dot" style="background:#006A4E"></span>Impact Potential</span>
+        <span><span class="legend-dot" style="background:#c9961a"></span>Near-Term Feasibility</span>
+      </div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="prospectsBar" role="img" aria-label="Grouped bar chart comparing impact potential and feasibility for 4 key opportunities">Prospects comparison chart.</canvas>
+      </div>
+    </div>
+
+    <!-- Prospect Cards -->
+    <div class="grid-2 gap-section">
+      <div class="prospect-card">
+        <div class="prospect-icon">🧶</div>
+        <h3>Product Diversification into High-Value Items</h3>
+        <p>Moving beyond basic cotton T-shirts and trousers into <strong>man-made fiber (MMF) garments, activewear, functional wear, and technical textiles</strong> offers a clear pathway to absorb potential tariff shocks from LDC graduation. Higher-value items generate better margins and can withstand the additional duty burden.</p>
+        <div class="metric-row" style="margin-top:12px;">
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);"><strong>MMF</strong> garments</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">Technical textiles</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">Activewear</div>
+        </div>
+      </div>
+
+      <div class="prospect-card">
+        <div class="prospect-icon">🌐</div>
+        <h3>Market Diversification Beyond EU & US</h3>
+        <p>Aggressive pursuit of <strong>non-traditional markets</strong> — Japan, China, India, Brazil, Chile, and Southeast Asia — can mitigate the risk of EU trade preference erosion. These markets show growing demand for Bangladeshi apparel from a currently low base, offering significant headroom for export volume expansion.</p>
+        <div class="metric-row" style="margin-top:12px;">
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">Japan</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">China</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">Brazil / Chile</div>
+        </div>
+      </div>
+
+      <div class="prospect-card">
+        <div class="prospect-icon">🌿</div>
+        <h3>Leveraging Green Manufacturing Leadership</h3>
+        <p>Bangladesh holds the <strong>world's largest number of LEED-certified green factories</strong> — a unique and defensible competitive advantage as global fashion brands commit to sustainability targets. This green premium allows negotiation of better prices, longer-term partnerships, and preferred supplier status with ESG-conscious buyers.</p>
+        <div class="metric-row" style="margin-top:12px;">
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">#1 in LEED factories</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">ESG premium</div>
+        </div>
+      </div>
+
+      <div class="prospect-card">
+        <div class="prospect-icon">🤝</div>
+        <h3>Strategic Bilateral Free Trade Agreements</h3>
+        <p>Negotiating <strong>bilateral FTAs with EU, UK, Canada, Japan</strong> before or immediately after LDC graduation can replace the GSP framework with permanent, predictable market access. Success could transform the LDC graduation threat into a catalyst for deeper, more durable trade integration beyond the preference-based system.</p>
+        <div class="metric-row" style="margin-top:12px;">
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">EU FTA</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">RCEP membership</div>
+          <div class="metric-pill" style="background:var(--green-pale);border-color:var(--green-mid);color:var(--green);">UK / Japan</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Market Expansion Map Chart -->
+    <div class="card gap-section">
+      <div class="card-title">Current vs. Target Export Markets — Growth Potential</div>
+      <div class="card-sub">Comparative current export share vs. growth potential in target markets (analyst estimate)</div>
+      <div class="legend" style="margin-bottom:10px;">
+        <span><span class="legend-dot" style="background:#006A4E"></span>Current Share (%)</span>
+        <span><span class="legend-dot" style="background:#c2e8da"></span>Growth Potential (%)</span>
+      </div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="marketsBar" role="img" aria-label="Horizontal grouped bar chart comparing current export share and growth potential across key markets">Market expansion potential visualization.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS TAB -->
+  <div id="tab-recommendations" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Strategic Recommendations</div>
+        <p class="section-desc">Actionable recommendations for the Government of Bangladesh and industry stakeholders (BGMEA/BKMEA/factory owners).</p>
+      </div>
+      <span class="tag tag-gold">6 Priority Actions</span>
+    </div>
+
+    <div class="reco-grid gap-section">
+      <div class="reco-section">
+        <h3><span style="font-size:20px;">🏛️</span> For the Government of Bangladesh</h3>
+        <div class="reco-item">
+          <div class="reco-num">1</div>
+          <div>
+            <h4>National Infrastructure Priority</h4>
+            <p>Accelerate completion of Matarbari deep-sea port and dedicated energy corridors for industrial parks. Implement a 24/7 "green channel" for RMG exports at Chattogram port to cut 3–5 day logistics gap versus Vietnam.</p>
+          </div>
+        </div>
+        <div class="reco-item">
+          <div class="reco-num">2</div>
+          <div>
+            <h4>RMG Modernization Fund</h4>
+            <p>Establish a dedicated fund offering loans at 5–7% interest for automation and green technology upgrades. Extend cash incentives for non-cotton and high-value exports (e.g., 10% incentive for MMF products).</p>
+          </div>
+        </div>
+        <div class="reco-item">
+          <div class="reco-num">3</div>
+          <div>
+            <h4>Proactive Trade Diplomacy</h4>
+            <p>Begin FTA negotiations immediately with EU, Japan, and Canada to mitigate post-LDC graduation tariff shock. Seek membership in regional trade blocs including RCEP (Regional Comprehensive Economic Partnership).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reco-section">
+        <h3><span style="font-size:20px;">🏭</span> For Factory Owners / BGMEA / BKMEA</h3>
+        <div class="reco-item">
+          <div class="reco-num">4</div>
+          <div>
+            <h4>Embrace Product Diversification</h4>
+            <p>Shift 30% of production capacity from basic cotton T-shirts to higher-value items — polyester blends, functional wear, jackets — within five years. Pilot technical textile and activewear lines to capture premium segments.</p>
+          </div>
+        </div>
+        <div class="reco-item">
+          <div class="reco-num">5</div>
+          <div>
+            <h4>Invest in Worker Upskilling</h4>
+            <p>Partner with technical training institutes to create an "RMG Skills Academy" focused on machine maintenance, quality control, and digital production management. This reduces reliance on cheap unskilled labor and enables premiumization.</p>
+          </div>
+        </div>
+        <div class="reco-item">
+          <div class="reco-num">6</div>
+          <div>
+            <h4>Drive Vertical Integration</h4>
+            <p>Increase local production of backward linkage items — fabric, yarn, accessories — to reduce import dependency and protect margins. Target 50% local fabric sourcing by 2030. This also supports LDC graduation preparedness by building a full value chain.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Priority Matrix -->
+    <div class="card gap-section">
+      <div class="card-title">Recommendation Priority Matrix</div>
+      <div class="card-sub">Urgency vs. implementation complexity for each recommended action</div>
+      <div class="legend" style="margin-bottom:10px;">
+        <span><span class="legend-dot" style="background:#006A4E"></span>Government actions</span>
+        <span><span class="legend-dot" style="background:#f42a41"></span>Industry actions</span>
+      </div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="recoBar" role="img" aria-label="Bar chart showing urgency and complexity scores for 6 strategic recommendations">Recommendations priority visualization.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCLUSION TAB -->
+  <div id="tab-conclusion" class="section">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Conclusions & Strategic Outlook</div>
+        <p class="section-desc">The RMG industry faces a pivotal inflection point — the path to sustainable growth demands strategic adaptation at every level.</p>
+      </div>
+      <span class="tag tag-green">Path Forward</span>
+    </div>
+
+    <div class="grid-2 gap-section">
+      <div class="card" style="border-top: 3px solid var(--red);">
+        <div class="card-title">⚠️ Critical Risks Summary</div>
+        <div class="card-sub">Threats requiring immediate strategic attention</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--red-pale);border-radius:var(--radius-sm);">
+            <span style="font-size:16px;margin-top:1px;">🚨</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:2px;">LDC Graduation — EU Tariff Exposure</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">50%+ of exports at risk of losing GSP duty-free status post-2029. Estimated tariff burden of 9–12% on EU apparel imports without an FTA.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--red-pale);border-radius:var(--radius-sm);">
+            <span style="font-size:16px;margin-top:1px;">⚠️</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:2px;">Infrastructure Competitiveness Gap</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">3–5 day logistics disadvantage vs Vietnam risks losing fast-fashion order books as brands demand tighter supply chains.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--gold-pale);border-radius:var(--radius-sm);">
+            <span style="font-size:16px;margin-top:1px;">⚡</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:2px;">Industry Bifurcation Widening</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">Compliant factories thrive; smaller factories struggle. Without consolidation support, industrial fragility increases systemic risk.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-top: 3px solid var(--green);">
+        <div class="card-title">🌟 Strategic Strengths to Leverage</div>
+        <div class="card-sub">Competitive advantages Bangladesh must protect and build upon</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--green-pale);border-radius:var(--radius-sm);">
+            <span style="font-size:16px;margin-top:1px;">🌿</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:2px;">World-Leading Green Factory Ecosystem</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">More LEED-certified garment factories than any other country — a unique ESG asset as sustainability becomes a buyer requirement.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--green-pale);border-radius:var(--radius-sm);">
+            <span style="font-size:16px;margin-top:1px;">💪</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:2px;">Cost-Competitive Labor Force</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">4.5M workers with established industry skills. Wage costs remain lower than China, Vietnam, and many competitor nations.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:10px;background:var(--green-pale);border-radius:var(--radius-sm);">
+            <span style="font-size:16px;margin-top:1px;">📈</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:2px;">Proven Resilience & Adaptability</div>
+              <div style="font-size:12.5px;color:var(--text-secondary);">Survived MFA phase-out, Rana Plaza crisis, COVID-19, and political turbulence — demonstrating an industry capable of structural reform.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SWOT Summary -->
+    <div class="card gap-section">
+      <div class="card-title">SWOT Summary — Bangladesh RMG Industry</div>
+      <div class="card-sub">Consolidated strategic position across all four dimensions</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;">
+        <div style="padding:16px;background:#eaf3de;border-radius:var(--radius-sm);border:1px solid #c0dd97;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#3B6D11;margin-bottom:10px;">💪 Strengths</div>
+          <ul style="font-size:13px;color:#27500A;padding-left:16px;line-height:1.8;">
+            <li>World's #2 apparel exporter, #1 in knitwear</li>
+            <li>$45B+ export base; 12% of GDP</li>
+            <li>Most LEED green factories globally</li>
+            <li>Cost-competitive wage structure</li>
+            <li>Established buyer relationships (EU, US)</li>
+            <li>Strong female labor force integration</li>
+          </ul>
+        </div>
+        <div style="padding:16px;background:#fceaec;border-radius:var(--radius-sm);border:1px solid #f7c1c1;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#A32D2D;margin-bottom:10px;">⚠️ Weaknesses</div>
+          <ul style="font-size:13px;color:#791F1F;padding-left:16px;line-height:1.8;">
+            <li>Heavy raw material import dependence</li>
+            <li>Port & logistics infrastructure gaps</li>
+            <li>Compliance cost pressure on margins</li>
+            <li>Low product value-add (basic items)</li>
+            <li>Limited automation adoption</li>
+            <li>Over-concentration in EU/US markets</li>
+          </ul>
+        </div>
+        <div style="padding:16px;background:#e6f1fb;border-radius:var(--radius-sm);border:1px solid #B5D4F4;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#185FA5;margin-bottom:10px;">🚀 Opportunities</div>
+          <ul style="font-size:13px;color:#0C447C;padding-left:16px;line-height:1.8;">
+            <li>MMF & technical textiles diversification</li>
+            <li>Non-traditional markets (Japan, China, LATAM)</li>
+            <li>Bilateral FTA negotiations (EU, UK, Canada)</li>
+            <li>Industry 4.0 automation adoption</li>
+            <li>Backward linkage vertical integration</li>
+            <li>Green/sustainable sourcing premium</li>
+          </ul>
+        </div>
+        <div style="padding:16px;background:#faeeda;border-radius:var(--radius-sm);border:1px solid #FAC775;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#854F0B;margin-bottom:10px;">🌩️ Threats</div>
+          <ul style="font-size:13px;color:#633806;padding-left:16px;line-height:1.8;">
+            <li>LDC graduation EU tariff exposure (post-2029)</li>
+            <li>Near-shoring (Turkey, Mexico, Eastern Europe)</li>
+            <li>Rising competition from Vietnam, Ethiopia</li>
+            <li>Political instability & labor disruption</li>
+            <li>Second-hand clothing market growth</li>
+            <li>Global demand slowdown / recession risk</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Verdict -->
+    <div style="background: linear-gradient(135deg, #004a37, #006A4E); color: white; border-radius: var(--radius); padding: 28px; text-align: center;">
+      <div style="font-size:13px;text-transform:uppercase;letter-spacing:0.08em;opacity:0.7;margin-bottom:10px;">Report Conclusion</div>
+      <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:14px;line-height:1.35;">"Strategic adaptation is not optional —<br>it is imperative for survival and prosperity."</div>
+      <p style="font-size:14px;opacity:0.82;max-width:600px;margin:0 auto;line-height:1.65;">The RMG industry faces a critical juncture. Success requires collaborative action: proactive government policy, strategic private sector investment, and responsible engagement from global buyers. The problems are real, but with opportunities in clear view and commitment to action, the future of Bangladesh's RMG sector can be stable, sustainable, and thriving.</p>
+      <div style="margin-top:20px;display:flex;justify-content:center;gap:20px;flex-wrap:wrap;">
+        <div style="background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 20px;">
+          <div style="font-size:20px;font-weight:700;">$65B+</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:2px;">2030 Export Target</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 20px;">
+          <div style="font-size:20px;font-weight:700;">30%</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:2px;">MMF Diversification Goal</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 20px;">
+          <div style="font-size:20px;font-weight:700;">50%</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:2px;">Local Fabric Sourcing by 2030</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 20px;">
+          <div style="font-size:20px;font-weight:700;">3 FTAs</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:2px;">EU, UK, Japan Target</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end content -->
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#5a6478';
+
+// 1. Market Pie
+new Chart(document.getElementById('marketPie'), {
+  type: 'doughnut',
+  data: {
+    labels: ['EU', 'USA', 'UK', 'Canada', 'Others'],
+    datasets: [{
+      data: [52, 18, 9, 5, 16],
+      backgroundColor: ['#006A4E','#1a8f6e','#c2e8da','#ffd166','#f42a41'],
+      borderWidth: 2, borderColor: '#ffffff',
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '58%',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` }
+      }
+    }
+  }
+});
+
+// 2. Sub-Sector Donut
+new Chart(document.getElementById('subSectorDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Woven','Knitwear'],
+    datasets: [{ data:[55,45], backgroundColor:['#006A4E','#c2e8da'], borderWidth:2, borderColor:'#fff' }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{display:false} } }
+});
+
+// 3. Gender Donut
+new Chart(document.getElementById('genderDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Women','Men'],
+    datasets: [{ data:[52,48], backgroundColor:['#f42a41','#5a6478'], borderWidth:2, borderColor:'#fff' }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{display:false} } }
+});
+
+// 4. Export Trend Bar
+new Chart(document.getElementById('exportTrend'), {
+  type: 'bar',
+  data: {
+    labels: ['2010','2012','2014','2016','2018','2020','2022','2024','2026*'],
+    datasets: [{
+      label: 'Export Earnings (USD Billion)',
+      data: [12.5, 19.1, 24.5, 28.1, 32.6, 27.9, 42.6, 47.4, 52],
+      backgroundColor: (ctx) => {
+        const i = ctx.dataIndex;
+        return i === 8 ? 'rgba(0,106,78,0.35)' : '#006A4E';
+      },
+      borderRadius: 5,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ` $${ctx.parsed.y}B` } } },
+    scales: {
+      y: { beginAtZero:true, grid:{ color:'rgba(0,0,0,0.05)' }, ticks:{ callback: v => '$'+v+'B' } },
+      x: { grid:{ display:false } }
+    }
+  }
+});
+
+// 5. Competitor Bar
+new Chart(document.getElementById('competitorBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Labor Cost\nAdvantage','Compliance\nLevel','Lead Time\nPerformance','Green Factory\nLeadership','Market Access\n(GSP/FTAs)','Export Growth\nRate'],
+    datasets: [
+      { label:'Bangladesh', data:[9.2,6.5,5.5,9.8,7.5,7.8], backgroundColor:'#006A4E', borderRadius:4 },
+      { label:'Vietnam', data:[7.0,8.0,8.5,6.0,8.5,8.2], backgroundColor:'#f42a41', borderRadius:4 },
+      { label:'Cambodia', data:[9.5,5.5,6.0,4.5,7.0,6.5], backgroundColor:'#ffd166', borderRadius:4 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales: {
+      y:{ beginAtZero:true, max:10, grid:{color:'rgba(0,0,0,0.05)'}, ticks:{ callback: v => v+'/10' } },
+      x:{ grid:{display:false}, ticks:{ maxRotation:0, font:{size:11} } }
+    }
+  }
+});
+
+// 6. Porter's Radar
+new Chart(document.getElementById('forceRadar'), {
+  type: 'radar',
+  data: {
+    labels: ['Industry Rivalry','Buyer Power','Barriers to Entry','Supplier Power','Threat of Substitutes'],
+    datasets: [{
+      label: 'Force Intensity',
+      data: [9.5, 8.8, 7.0, 5.0, 3.5],
+      backgroundColor: 'rgba(0,106,78,0.18)',
+      borderColor: '#006A4E',
+      borderWidth: 2.5,
+      pointBackgroundColor: '#006A4E',
+      pointRadius: 5,
+      pointHoverRadius: 7
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales: {
+      r:{
+        beginAtZero:true, max:10,
+        grid:{ color:'rgba(0,0,0,0.08)' },
+        ticks:{ display:false },
+        pointLabels:{ font:{size:12, family:"'DM Sans', sans-serif"}, color:'#5a6478' }
+      }
+    }
+  }
+});
+
+// 7. Problem Severity
+new Chart(document.getElementById('problemBar'), {
+  type: 'bar',
+  data: {
+    labels: ['LDC Graduation Risk','Cost–Compliance Tension','Infrastructure Delays','Raw Material Dependency','Wage vs Price Pressure','Finance & Political Risk'],
+    datasets: [{
+      label: 'Severity Score (out of 10)',
+      data: [9.5, 9.0, 8.5, 7.5, 6.8, 6.2],
+      backgroundColor: ['#f42a41','#f42a41','#f42a41','#f42a41','#c9961a','#c9961a'],
+      borderRadius: 5, borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ` ${ctx.parsed.x}/10` } } },
+    scales: {
+      x:{ beginAtZero:true, max:10, grid:{color:'rgba(0,0,0,0.05)'}, ticks:{callback: v=>v+'/10'} },
+      y:{ grid:{display:false}, ticks:{font:{size:12}} }
+    }
+  }
+});
+
+// 8. Prospects Chart
+new Chart(document.getElementById('prospectsBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Product\nDiversification','Market\nDiversification','Green Manufacturing\nLeadership','Bilateral\nFTA Strategy'],
+    datasets: [
+      { label:'Impact Potential', data:[9.2,8.0,7.5,9.5], backgroundColor:'#006A4E', borderRadius:4 },
+      { label:'Near-Term Feasibility', data:[6.5,7.5,8.8,5.5], backgroundColor:'#c9961a', borderRadius:4 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales: {
+      y:{ beginAtZero:true, max:10, grid:{color:'rgba(0,0,0,0.05)'}, ticks:{callback: v=>v+'/10'} },
+      x:{ grid:{display:false}, ticks:{font:{size:11}, maxRotation:0} }
+    }
+  }
+});
+
+// 9. Markets Bar
+new Chart(document.getElementById('marketsBar'), {
+  type: 'bar',
+  data: {
+    labels: ['EU','USA','UK','Japan','China','Canada','Brazil','India','Chile'],
+    datasets: [
+      { label:'Current Export Share (%)', data:[52,18,9,2,1,5,0.5,1.5,0.3], backgroundColor:'#006A4E', borderRadius:4 },
+      { label:'Growth Potential (%)', data:[5,4,4,9,8,6,8,7,7], backgroundColor:'rgba(0,106,78,0.25)', borderRadius:4 }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales: {
+      x:{ beginAtZero:true, grid:{color:'rgba(0,0,0,0.05)'}, ticks:{callback:v=>v+'%'} },
+      y:{ grid:{display:false}, ticks:{font:{size:12}} }
+    }
+  }
+});
+
+// 10. Recommendations Priority
+new Chart(document.getElementById('recoBar'), {
+  type: 'bar',
+  data: {
+    labels: ['Infrastructure\nPriority','RMG Mod.\nFund','Trade\nDiplomacy','Product\nDiversification','Worker\nUpskilling','Vertical\nIntegration'],
+    datasets: [
+      { label:'Urgency (1–10)', data:[9.5,8.5,9.8,8.0,7.5,7.0], backgroundColor:['#006A4E','#006A4E','#006A4E','#f42a41','#f42a41','#f42a41'], borderRadius:4 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales: {
+      y:{ beginAtZero:true, max:10, grid:{color:'rgba(0,0,0,0.05)'}, ticks:{callback:v=>v+'/10'} },
+      x:{ grid:{display:false}, ticks:{font:{size:11}, maxRotation:0} }
+    }
+  }
+});
+</script>
+</body>
+</html>
